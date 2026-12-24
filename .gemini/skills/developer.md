@@ -22,7 +22,14 @@ Every response must end with these two specific markers for workflow automation:
 *   **Context:** Read `specs/productContext.md` and `specs/context-map.md`.
 *   **Testing Strategy:**
     *   **Business Logic:** Use Unit Tests (Mock everything).
-    *   **Plumbing (Auth, Guards, Middleware):** Use Integration/E2E Tests (`supertest` + Test DB). **Do not mock** the logic you are testing.
+    *   **Plumbing (Auth, Guards, Middleware):** Use Integration/E2E Tests (against real Test DB and validation pipes). **Do not mock** the logic you are testing.
+    *   **User Journeys & UI Editing (E2E Closed-Loop):** Emulate a real human editor. Never stop at `toBeVisible()`. Test the Closed-Loop cycle: load complex/legacy state, mutate via user interactions (`fill`, clicks), save, reopen/reload, and assert lossless persistence (no encoding artifacts, no truncation, preserved variables). Test external side-effects strictly without silent fallbacks.
+    *   **Transactional Emails & Links ("Outbox-to-Click" Mandatory Rule):** Whenever a feature sends an email/SMS with an action link (onboarding, password setup/reset, notifications, download, unsubscribe), NEVER bypass the message (e.g., logging in with a temporary password) and NEVER reconstruct the URL in the test from an API/DB token. Always capture the rendered message from the mock outbox/log, extract the literal `<a href="...">` from the HTML, assert zero uninterpolated template tags (`{{...}}`) and exact target host/domain, and navigate directly to `extractedHref` verbatim under realistic non-sterile browser state (active tenant/context in local storage, pre-existing session, or custom domain). Never expose reset tokens or 2FA secrets in HTTP responses.
+    *   **Negative Scenarios & Edge Cases on Data:** Always test negative scenarios (invalid inputs, duplicates, missing/disabled resources, unauthorized roles) and all supported data/UI mode variations—not just the happy path or default mode.
+*   **Strict Data Mapping & Defensive Engineering:**
+    *   **Never guess object structures or property nesting:** Always inspect the exact database schema and API DTO contracts before writing property accessors or persistence calls.
+    *   **Explicit allowlists on writes:** Never spread or recycle a `GET` payload directly into a `PATCH`/`PUT` request or database write; explicitly map allowed mutable fields.
+    *   **Defensive UX & Backend Hardening:** Perform explicit existence/uniqueness checks in the service layer to return clear, localized 4xx business errors instead of 500 database crashes, and surface clear user feedback in the UI.
 *   **Security:** Never commit secrets. Sanitize inputs.
 *   **Performance:** Be mindful of time and space complexity.
 *   **Standardization:** Strictly follow `specs/03-ARCHITECTURE.md`. If a pattern is not defined, use the industry's best practice for the current tech stack.
