@@ -1,7 +1,7 @@
 # Document de Cadrage — Aurelius V2 (L'Usine Logicielle Agentique)
 
-**Statut :** Cadrage amendé — portabilité multi-harnais / multi-modèles / multi-stacks  
-**Date :** 2026-12-24  
+**Statut :** Cadrage amendé — portabilité multi-harnais / multi-stacks & Usine Logicielle (*Living Specs*)  
+**Date :** 2026-12-25  
 **Terrain d'expérimentation pilote :** Projet pilote `SF2` (application SaaS multi-tenant en production)  
 **Objectif :** Capitaliser ~6 mois d'exploitation intensive d'Aurelius V1 en production sur SF2, confronter nos constats à l'état de l'art 2025–2026 de l'ingénierie agentique, et poser les bases architecturales d'une **Aurelius V2** moderne, portable, personnalisable par stack et réellement *enforceable*.
 
@@ -73,7 +73,7 @@ Nos constats terrain convergent directement avec les standards et retours d'exp�
 | :--- | :--- | :--- |
 | **Standard `AGENTS.md`** | [AGENTS.md (Agentic AI Foundation)](https://agents.md) & [ETH Zurich — *Evaluating AGENTS.md* (`arXiv:2602.11988`)](https://arxiv.org/abs/2602.11988) | Garder `AGENTS.md` mince (« README pour machines ») : uniquement les commandes exactes, frontières d'architecture et pièges non inférables. Un contexte verbeux coûte +20 %+ de tokens et peut dégrader le taux de réussite. |
 | **Skills modulaires** | [Agent Skills Open Standard (`agentskills.io`)](https://agentskills.io) | Utiliser des packs `SKILL.md` (+ `scripts/` + `references/`) chargés à la demande (*progressive disclosure*) plutôt qu'un fichier monolithique toujours chargé. |
-| **Constitution vs Specs** | [GitHub Spec Kit (`github/spec-kit`)](https://github.com/github/spec-kit) & [Birgitta Böckeler / Thoughtworks (`martinfowler.com`)](https://martinfowler.com) | Séparer une **`constitution`** stable (principes d'ingénierie, posture, qualité) des artefacts de livraison (`spec`, `plan`, `tasks`), dosés proportionnellement à la taille du ticket. |
+| **Constitution vs Living Specs** | [GitHub Spec Kit (`github/spec-kit`)](https://github.com/github/spec-kit), [Birgitta Böckeler / Thoughtworks (`martinfowler.com`)](https://martinfowler.com) & [OpenSpec (`openspec.dev`)](https://openspec.dev) | Séparer une **`constitution`** stable des **spécifications vivantes ancrées dans le dépôt** (*Spec-Anchored* plutôt que *Spec-First* jetable). Combiner `specs/` découpées par domaine et **Delta Specs** (`ADDED / MODIFIED / REMOVED`) fusionnées à la livraison pour éviter le *context rot*, la perte du « Pourquoi » et l'*architectural drift* en brownfield. |
 | **Clarify-First & Anti-Sycophancy** | [Addy Osmani — `interview-me` (`addyosmani/agent-skills`)](https://github.com/addyosmani/agent-skills) ([addyosmani.com](https://addyosmani.com)) & préprints 2025–2026 sur [arXiv](https://arxiv.org) (*Interactive Agents to Overcome Ambiguity in Software Engineering*, *Ask or Assume?*, *ClarifyCodeBench*) | Les agents performants souffrent du biais « Just Build It » et de sycophancy RLHF (*alignment debt*). Parade structurelle : phase explicite de détection d'ambiguïté + *refusal-to-guess* + questions ciblées avant toute édition de code, complétée par un critique découplé. |
 | **Blueprints déterministes** | [Stripe — *Minions & Blueprints* (`stripe.dev`)](https://stripe.dev) | Alterner **nœuds agentiques** (raisonnement/code) et **nœuds déterministes** (lint, typecheck, CI, gardes). C'est le système qui encadre l'agent, pas l'inverse. |
 | **Compounding Harness Engineering** | [Mitchell Hashimoto — *My AI Adoption Journey* (`mitchellh.com`, fév. 2026)](https://mitchellh.com) | *« Quand un agent fait une erreur, ne corrige pas seulement le code : corrige le harnais »* (tests, linters, scripts, hooks) pour capitaliser la fiabilité dans le temps sans gonfler la prose. |
@@ -99,6 +99,32 @@ Aurelius V2 doit fonctionner de façon identique quel que soit le CLI/IDE utilis
      - *Gemini CLI / Antigravity CLI* : lit `AGENTS.md` (ou configuration contexte dédiée) et `.agents/skills/` ; hooks optionnels dédiés ([geminicli.com — Hooks](https://geminicli.com/docs/hooks/)).
 3. **Les verrous obligatoires vivent hors harnais :** les formats de hooks différant d'un CLI à l'autre, **aucune garantie de sécurité ou de qualité ne repose uniquement sur un hook de harnais**. Les barrières bloquantes sont portées par les scripts CLI, linters/typecheckers, pre-commit, CI/CD et protections d'environnement Git. Un hook d'agent n'est qu'un confort *fail-fast* local appelant le même script agnostique.
 
+### 4.1. Usine Logicielle & Mémoire Vivante : dissocier `specs/` (Vérité) et `backlog` (Tracker Pluggable)
+
+**Interrogation clé soulevée lors de la mise en situation :** si l'on abandonne complètement `specs/` et `backlog/` au profit de trackers externes (GitHub Issues/Projects, Azure DevOps, Jira, Linear), on retombe dans les pièges classiques des agents LLM et on réduit la méthode à un simple harnais de dev :
+- **Mode « détective » & perte du *Pourquoi* :** un ticket fermé dans un outil externe devient un cimetière d'intentions déconnectées du code ; dans une session neuve, l'agent ne distingue plus une règle métier voulue d'un accident historique.
+- **Dérive architecturale et métier (*Architectural Drift*) :** une évolution B casse silencieusement un invariant métier introduit par une feature A quelques mois plus tôt.
+- **Perte de la chaîne amont & portabilité :** les phases Produit (vision, règles métier), UX (parcours, états d'erreur) et Architecture (ADR) doivent rester versionnées avec le code, sans enfermement dans un outil de ticketing.
+
+**Réponse architecturale V2 — 3 espaces orthogonaux (0 surcharge de contexte) :**
+
+1. **Vérité Vivante dans Git (`specs/` — *Spec-Anchored*, découpée par domaine) :**
+   ```text
+   specs/
+   ├── vision.md              # 1 page : produit, personas, périmètre, non-objectifs
+   ├── context-map.md         # Index léger : Domaine métier → spec domaine → code & tests
+   ├── architecture.md        # Frontières, flux de données, standards d'architecture
+   ├── adr/                   # Décisions d'architecture durables (pourquoi X plutôt que Y)
+   └── domains/               # 1 petit fichier par domaine (ex. auth.md, billing.md)
+       └── <domaine>.md       # Invariants métier, parcours UX clés, états d'erreur, règles sécu
+   ```
+   - `AGENTS.md` reste < 120 lignes et pointe uniquement vers `specs/context-map.md`. Sur un ticket donné, l'agent charge **uniquement** le fichier `specs/domains/<domaine>.md` concerné (*progressive disclosure*).
+   - En brownfield, pas besoin de tout documenter au Jour 0 : chaque domaine s'enrichit au fil des tickets touchés.
+2. **Pont *Delta Spec → Living Spec* :** en Porte `Ready`, tout changement structurant confronte le ticket à `specs/domains/<domaine>.md` via un court delta (`ADDED / MODIFIED / REMOVED` + critères *Given/When/Then*). À la clôture (Porte `Review & Spec Sync`), ce delta est fusionné dans la spec vivante (ou un nouvel ADR).
+3. **Tracker de Travail pluggable (`--tracker`) :** le flux des tickets (statuts, priorités, assignation) devient un connecteur interchangeable :
+   - **Externe :** GitHub Issues/Projects (`github`), Azure DevOps (`ado`), Jira/Linear (`jira`).
+   - **Local autonome (`local`) :** conservation intégrale du Kanban-as-Code **`backlog/{TODO,WIP,DONE}`** en Markdown pour les projets autonomes, hors-ligne ou sans tracker externe.
+
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ COUCHE 1 : MINI-MÉTHODE PORTABLE (~60–80 lignes)                        │
@@ -106,53 +132,57 @@ Aurelius V2 doit fonctionner de façon identique quel que soit le CLI/IDE utilis
 │  • Posture critique : Anti-Sycophancy / Question-First / Refusal-to-Guess│
 │  • Boussole qualité : Maintenable (KISS/SOLID/DRY), Cohérent codebase,  │
 │                       À jour & sourcé, Sûr par défaut (fail-closed)     │
-│  • 4 Portes calibrées : Ready → Build → Sensors → Fresh-Context Review  │
+│  • 5 Portes calibrées : Frame → Ready → Build → Sensors → Review & Sync │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ COUCHE 2 : AGENTS.md MINCE & PERSONNALISABLE PAR STACK (~80–120 lignes) │
-│  Source unique (+ shims fins optionnels ex. CLAUDE.md = @AGENTS.md)     │
-│  • Profil de stack & versions (Backend, DB/ORM, Front, E2E, Infra)      │
-│  • Commandes exactes non-interactives (lint, build, test, migrate)      │
-│  • Frontières d'architecture, GitFlow & 5–10 pièges non découvrables    │
-│  • Index (pointeurs vers docs/, runbooks exécutables & packs Skills)    │
+│ COUCHE 2 : AGENTS.md MINCE (~80–120 lignes) + VÉRITÉ VIVANTE (specs/)   │
+│  • AGENTS.md = source unique (+ shims fins ex. CLAUDE.md = @AGENTS.md)  │
+│    embarque un résumé court (~15 lignes) des Portes + stack, commandes  │
+│    exactes, frontières, ≤ 10 pièges & index vers specs/context-map.md   │
+│  • specs/ = vision, context-map, architecture, adr/, domains/<dom>.md   │
+│  • Tracker pluggable : GitHub / Azure DevOps / Jira / backlog/ local    │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ COUCHE 3 : PACKS STACK (.agents/skills/) & CAPTEURS HORS-HARNAIS        │
-│  • Skills de portes neutres : ready-check, fresh-review, issue-triage   │
+│ COUCHE 3 : SKILLS (.agents/skills/), PACKS STACK & CAPTEURS HORS-HARNAIS│
+│  • Skills cycle de vie : project-bootstrap, adopt-aurelius, frame-spec, │
+│    ready-check, tdd-build, fresh-review, postmortem-harness             │
 │  • Packs stack modulaires : ts-node-sql, python-api, go-service,        │
 │    spa-e2e, iac-gitops (chargés à la demande selon le projet)           │
-│  • Capteurs déterministes portables : scripts CLI/CI (migrations,       │
-│    backfill, release blueprint), linters, typecheck, Git env guards     │
+│  • Capteurs déterministes portables : scripts CLI/CI (budget AGENTS.md, │
+│    migrations, backfill, release blueprint), linters, Git env guards    │
 │  • Adaptateurs harnais optionnels : symlinks skills / hooks fail-fast   │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.1. Couche 1 — Les 4 Portes de l'Usine Logicielle
+### 4.2. Couche 1 — Les 5 Portes de l'Usine Logicielle
 
-Calibrées à la taille du ticket (mini-bilan de 5–10 lignes pour un petit ticket/fix ; phase d'interview de clarification + plan écrit pour une feature structurante — quel que soit le harnais utilisé), mais **jamais sautées** :
+Calibrées à la taille du sujet (mini-bilan de 5–10 lignes pour un petit ticket/fix ; interview de clarification + Delta Spec + plan écrit pour une feature structurante — quel que soit le harnais utilisé). Un résumé court (~15 lignes) de ces portes figure en tête de `AGENTS.md` pour garantir leur déclenchement sans invocation manuelle.
 
-1. **Porte 1 — `Ready` (Ambiguïté & Mini-Spec)** :
-   Avant d'éditer le moindre fichier, confronter l'énoncé au code et aux données réelles sur 4 axes :
+0. **Porte 0 — `Frame` (Produit, UX & Architecture — nouveau projet, nouvelle Epic ou refonte)** :
+   Transformer un besoin en règles métier (`specs/vision.md`, `specs/domains/`), parcours UX & états d'erreur, décisions d'architecture (`specs/adr/`) et découpage en tickets testables (dans le tracker choisi : GitHub, Azure DevOps, Jira ou `backlog/` local).
+1. **Porte 1 — `Ready` (Contexte Domaine, Delta Spec & 4 axes — tout ticket)** :
+   Charger *uniquement* `specs/domains/<domaine>.md` via `specs/context-map.md`, puis confronter l'énoncé au code, aux invariants métier et aux données réelles sur 4 axes :
    - *Cycle de vie complet* : tous les points d'entrée (UI, API, refresh token, cron, webhook, CLI, imports).
    - *Existant (brownfield)* : impact sur les données/utilisateurs déjà en production (backfill nécessaire ? compatibilité rolling-update N-1 ?).
    - *Cas négatifs & sécurité* : rôles scopés, contexte/tenant nu, états inactifs, flags *fail-closed*, valeurs limites.
    - *DoD vérifiable* : quels tests prouvent l'effet final réel (et pas un simple mock ou toast UI) ?
-   - **Règle d'arrêt :** si un point structurant reste ambigu, poser les questions ciblées (ou commenter l'issue) avant de coder.
+   - **Règle d'arrêt :** si un point structurant reste ambigu ou contredit une spec domaine, poser les questions ciblées (ou commenter l'issue) avant de coder.
 2. **Porte 2 — `Build` (TDD Autonome)** :
-   Liberté tactique de l'agent dans le cadre validé en Porte 1 : lire d'abord les patterns existants de la codebase (cohérence), développer en TDD (unitaires + intégration/E2E boucle fermée), garder la solution simple et maintenable.
+   Liberté tactique de l'agent dans le cadre validé en Porte 1 : respecter les invariants de `specs/domains/` et les patterns existants de la codebase, développer en TDD (unitaires + intégration/E2E boucle fermée), garder la solution simple et maintenable.
 3. **Porte 3 — `Sensors` (Nœuds Déterministes / *Compounding Harness*)** :
-   Qualité vérifiée par le système et non par la bonne volonté du modèle : lint, typage strict, audit sécu, garde migrations zéro-downtime, tests hors cache, E2E complets, blueprints exécutables de déploiement. Chaque nouveau post-mortem cherche d'abord à ajouter un **capteur automatisé portable** (script/linter/CI) plutôt qu'un paragraphe de prose.
-4. **Porte 4 — `Fresh-Context Review` (Critique Découplé & Cross-Model)** :
-   Avant ouverture ou merge de PR sur tout sujet non trivial, une passe de relecture en **contexte vierge** confronte le diff aux 4 axes de la Porte 1, à la cohérence codebase et aux règles de sécurité/tests. Le skill `.agents/skills/fresh-review/SKILL.md` est conçu pour fonctionner indifféremment via un sous-agent *read-only* du même harnais, une session dédiée sur un **autre harnais/modèle** (ex. reviewer sous Claude Code / Opus sur un diff produit par un autre agent), ou une passe automatisée en CI.
+   Qualité vérifiée par le système et non par la bonne volonté du modèle : lint, typage strict, audit sécu, budget `AGENTS.md`, garde migrations zéro-downtime & backfill, tests hors cache, E2E complets, blueprints exécutables de déploiement. Chaque nouveau post-mortem cherche d'abord à ajouter un **capteur automatisé portable** (script/linter/CI) plutôt qu'un paragraphe de prose.
+4. **Porte 4 — `Fresh-Context Review & Spec Sync` (Critique Découplé & Cross-Model)** :
+   Avant ouverture ou merge de PR sur tout sujet non trivial, une passe de relecture en **contexte vierge** confronte le diff **au ticket, aux 4 axes de la Porte 1 ET à `specs/domains/<domaine>.md`** (détection de toute régression métier ou dérive architecturale), puis vérifie la mise à jour de la vérité vivante (`specs/domains/`, `specs/context-map.md`, `specs/adr/`). Le skill `.agents/skills/fresh-review/SKILL.md` fonctionne indifféremment via un sous-agent *read-only* du même harnais, une session dédiée sur un **autre harnais/modèle** (ex. reviewer sous Claude Code / Opus sur un diff produit par un autre agent), ou une passe automatisée en CI.
 
-### 4.2. Couche 2 — Personnalisation par Stack (`AGENTS.md` modulaire)
+### 4.3. Couche 2 — Personnalisation par Stack (`AGENTS.md` modulaire & `specs/`)
 
 Un générateur / template de `AGENTS.md` court (< 120 lignes, jamais tronqué) assemblé selon la stack du projet :
 - Support natif du **monorepo imbriqué** (`AGENTS.md` racine workspace + `AGENTS.md` par sous-dépôt : applicatif, IaC, GitOps).
-- Emplacements standardisés : **Stack & Versions**, **Commandes de Vérité**, **Frontières & GitFlow**, **Pièges Réels** (max 10 puces), **Index Skills & Docs**.
+- Emplacements standardisés : **Rappel court des Portes (~15 lignes)**, **Stack & Versions**, **Commandes de Vérité**, **Frontières & GitFlow**, **Pièges Réels** (max 10 puces), **Index `specs/context-map.md`, Skills & Docs**.
 - Compatibilité multi-CLI via shims optionnels d'une ligne (ex. `CLAUDE.md` contenant `@AGENTS.md`) sans jamais dupliquer les instructions.
 
-### 4.3. Couche 3 — Packs Stack, Capteurs Portables & Adaptateurs Harnais
+### 4.4. Couche 3 — Skills Cycle de Vie, Packs Stack, Capteurs Portables & Adaptateurs Harnais
 
 - Adoption du standard ouvert **`.agents/skills/<skill-name>/SKILL.md`** ([agentskills.io](https://agentskills.io)) en remplacement de `.gemini/skills/*.md` et `.gemini/commands/*.toml`.
+- **Skills d'amorçage & cycle de vie :** `project-bootstrap` (greenfield : cadrage initial `specs/` + `AGENTS.md`), `adopt-aurelius` (brownfield : audit du dépôt existant → `AGENTS.md` < 120 lignes + `specs/context-map.md` initial + sélection des packs/capteurs), `frame-spec` (Porte 0), `ready-check` (Porte 1), `tdd-build` (Porte 2), `fresh-review` (Porte 4), `postmortem-harness`.
 - Bibliothèques de packs réutilisables et indépendants par écosystème (ex. `pack-ts-node-sql`, `pack-spa-e2e`, `pack-python-api`, `pack-go-service`, `pack-iac-gitops`), activés uniquement sur les projets qui utilisent ces technologies.
 - Transformation des runbooks critiques (ex. mise en production) en **Blueprints CLI exécutables + garde CI/CD** (verrous obligatoires, 100 % agnostiques du harnais), complétés si souhaité par des **adaptateurs de hooks** locaux par harnais (`.claude/settings.json`, `.gemini/settings.json`, etc.) pointant vers le même script de garde.
 
@@ -163,11 +193,12 @@ Un générateur / template de `AGENTS.md` court (< 120 lignes, jamais tronqué) 
 ### 5.1. Critères de succès sur le terrain pilote SF2
 1. **Zéro troncature :** `AGENTS.md` du projet pilote réduit de > 200 lignes (~20 Ko, tronqué) à **< 120 lignes** (< 8 Ko) tout en conservant 100 % de la protection qualité via les packs skills et capteurs.
 2. **Garantie mécanique du déploiement :** le runbook de mise en production est verrouillé par un blueprint exécutable + garde CI (impossible de promouvoir sans sauvegardes vérifiées).
-3. **Porte `Ready` systématique :** plus aucun ticket (même « mineur ») ne démarre sans son mini-bilan 4 axes (cycle de vie, existant/backfill, cas négatifs, DoD).
-4. **Portabilité prouvée :** la Couche 1 + le générateur de Couche 2 s'installent proprement sur un autre projet de stack différente et fonctionnent sur plusieurs harnais/modèles sans aucune référence résiduelle à SF2.
+3. **Mémoire vivante & Porte `Ready` systématique :** `specs/domains/` + `specs/context-map.md` maintenus synchronisés à chaque changement structurant, et plus aucun ticket (même « mineur ») ne démarre sans son mini-bilan 4 axes (cycle de vie, existant/backfill, cas négatifs, DoD).
+4. **Portabilité prouvée :** la Couche 1, le générateur `AGENTS.md`, `specs/` et les packs s'installent proprement sur un autre projet de stack différente et fonctionnent en workflow mixte multi-harnais / multi-modèles (ex. dev sur un CLI, Porte 4 sur Claude Code) sans aucune référence résiduelle à SF2.
 
-### 5.2. Décisions à trancher ensemble au démarrage de la branche V2
-1. **Distribution de la Couche 1** : installée en global (`~/.agents/skills/` ou équivalent) ou copiée/versionnée dans chaque dépôt via un CLI/script d'init ?
-2. **Stratégie d'adaptateurs multi-harnais à l'init** : générer uniquement le noyau standard (`AGENTS.md` + `.agents/skills/`), ou proposer des options d'adaptateurs par harnais cible (`--claude` → shim `CLAUDE.md` + `.claude/settings.json`, `--gemini`, `--codex`) ?
-3. **Ergonomie de la Porte `Ready` en mode interactif** : mini-bilan systématique de 5–10 lignes avec validation rapide avant tout ticket, ou déclenchement bloquant uniquement en cas d'ambiguïté/impact données/sécurité ?
-4. **Premiers capteurs génériques à prototyper sur le pilote SF2** : (a) blueprint exécutable de release + garde CI, (b) script de contrôle de documentation du backfill sur les migrations SQL/ORM, (c) règles de linter anti-`any` sur les callbacks de sauvegarde et anti-`.catch()` silencieux.
+### 5.2. Décisions à trancher en Phase 0 (`docs/adr.md` & `docs/tasks.md`)
+1. **Distribution de la Couche 1** : versionnée dans chaque dépôt via `init-aurelius.sh` *(recommandé pour la cohérence d'équipe / CI / cross-model)* vs installée en global (`~/.agents/skills/`).
+2. **Adaptateurs multi-harnais à l'init** : noyau standard (`AGENTS.md` + `.agents/skills/`) par défaut + options explicites `--harnesses claude,codex,gemini` générant les shims/hooks sans duplication *(recommandé)*.
+3. **Modèle `specs/` & Tracker pluggable** : `specs/domains/` + `specs/context-map.md` + `specs/adr/` toujours dans Git (*Spec-Anchored*), et option `--tracker github|ado|jira|local` conservant `backlog/{TODO,WIP,DONE}` en mode `local` *(recommandé)*.
+4. **Ergonomie de la Porte `Ready` en mode interactif** : mini-bilan systématique (5–10 lignes) toujours affiché, bloquant uniquement en cas d'ambiguïté / impact données ou sécurité / contradiction avec `specs/domains/` *(recommandé)*.
+5. **Premiers capteurs génériques à prototyper (puis valider sur `SF2`)** : (a) `check-agents-md-budget.mjs` (< 120 lignes / < 8 Ko), (b) script de contrôle de documentation du backfill sur les migrations SQL/ORM, (c) template blueprint exécutable de release + garde CI, (d) capteur de fraîcheur/présence `specs/` sur changements structurants.
