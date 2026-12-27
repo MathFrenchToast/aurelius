@@ -1,0 +1,33 @@
+# Exemple de workflow GitHub Actions — Garde-fous Aurelius V2
+# Copier dans .github/workflows/aurelius-guardrails.yml dans votre projet cible.
+
+name: Aurelius Guardrails
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (full history for diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check AGENTS.md budget (< 120 lines / < 8 KB)
+        run: node scripts/guardrails/check-agents-md-budget.mjs
+
+      - name: Check migration backfill & Expand-Contract
+        run: node scripts/guardrails/check-migration-backfill.mjs --base "origin/${{ github.base_ref }}"
+
+      - name: Check Living Specs sync (advisory by default; add --strict to block)
+        run: node scripts/guardrails/check-specs-sync.mjs --base "origin/${{ github.base_ref }}"

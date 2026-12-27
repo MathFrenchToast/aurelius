@@ -1,2 +1,0 @@
-description = "Groom a User Story to make it READY"
-prompt = "@architect {{args}}"

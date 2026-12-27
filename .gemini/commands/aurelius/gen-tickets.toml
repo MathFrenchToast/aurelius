@@ -1,2 +1,0 @@
-description = "Generate User Stories (tickets) for a specific Epic"
-prompt = "@product-owner {{args}}"

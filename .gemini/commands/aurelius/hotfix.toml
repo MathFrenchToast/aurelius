@@ -1,2 +1,0 @@
-description = "Emergency fix for a bug"
-prompt = "@developer {{args}}"

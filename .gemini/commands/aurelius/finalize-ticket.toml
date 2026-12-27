@@ -1,2 +1,0 @@
-description = "Review the current WIP ticket and finalize"
-prompt = "@reviewer {{args}}"

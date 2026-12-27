@@ -1,2 +1,0 @@
-description = "Pick a ticket, analyze it, and implement the code"
-prompt = "@developer {{args}}"

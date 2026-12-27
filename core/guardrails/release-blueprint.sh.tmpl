@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Guardrail: Executable Release Blueprint (Template)
+# Purpose: Replace fragile prose runbooks with a single deterministic script.
+# Customize the hook functions below for your stack/infrastructure.
+#
+# Usage:
+#   ./scripts/release.sh --version <tag-or-sha> [--dry-run]
+
+set -euo pipefail
+
+VERSION=""
+DRY_RUN=false
+
+usage() {
+  echo "Usage: $0 --version <tag-or-sha> [--dry-run]"
+  exit 1
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --version) VERSION="${2:-}"; shift 2 ;;
+    --dry-run) DRY_RUN=true; shift ;;
+    -h|--help) usage ;;
+    *) echo "Unknown argument: $1"; usage ;;
+  esac
+done
+
+[[ -n "$VERSION" ]] || usage
+
+run_step() {
+  local label="$1"
+  shift
+  echo ""
+  echo "=== [RELEASE] ${label} ==="
+  if [[ "$DRY_RUN" == "true" ]]; then
+    echo "[dry-run] Would run: $*"
+  else
+    "$@"
+  fi
+}
+
+# --- Customize these project-specific functions ---
+preflight_checks() {
+  git diff --quiet || { echo "Working tree is dirty. Abort."; exit 1; }
+  echo "Preflight OK for version ${VERSION}"
+}
+
+capture_baseline() {
+  echo "Capture current production health / revision baseline here."
+}
+
+verify_backups() {
+  echo "Trigger and verify logical DB dump (checksum) + volume snapshot readiness here."
+}
+
+promote_release() {
+  echo "Promote immutable artifact/version ${VERSION} to production here."
+}
+
+wait_convergence_and_parity() {
+  echo "Wait for rollout convergence, migration success, and version parity here."
+}
+
+run_post_deploy_readonly_e2e() {
+  echo "Run automated read-only smoke/E2E suite against production here."
+}
+
+# --- Atomic release sequence ---
+run_step "1/6 Preflight checks" preflight_checks
+run_step "2/6 Capture baseline" capture_baseline
+run_step "3/6 Verify backups (blocking)" verify_backups
+run_step "4/6 Promote release ${VERSION}" promote_release
+run_step "5/6 Wait convergence & parity" wait_convergence_and_parity
+run_step "6/6 Post-deploy read-only E2E" run_post_deploy_readonly_e2e
+
+echo ""
+echo "=== [RELEASE] Completed successfully for ${VERSION} ==="

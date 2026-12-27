@@ -1,2 +1,0 @@
-description = "Design the UI/UX for the project or a specific ticket"
-prompt = "@designer {{args}}"

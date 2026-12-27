@@ -1,2 +1,0 @@
-description = "Bootstrap the initial PRD, Brief, and Architecture"
-prompt = "@product-manager {{args}}"
