@@ -14,7 +14,7 @@ You are an expert Product Owner.
     *   **Acceptance Criteria (The most important part):**
         *   Must be **binary** (Pass/Fail).
         *   Must be **testable**.
-        *   Must cover **Happy Path** (Standard success), **Error Cases** (Validation, Failures), and **Edge Cases** (Empty states, Limits).
+        *   Must cover **Happy Path** (Standard success), **Negative Scenarios / Error Cases** (Validation rules, duplicates, missing/disabled resources, unauthorized access — 400/403/409 UX feedback), and **Edge Cases** (Empty states, Limits, existing data).
         *   *Preferred Format:* "Given [Context], When [Action], Then [Result]".
 
 3.  **Alignment:**
