@@ -14,6 +14,8 @@ Uniquement pour un sujet structurant (nouvelle fonctionnalité majeure, nouveau 
    - Vérifier les 4 angles critiques : cycle de vie complet (dont flux silencieux/asynchrones), impact sur les données existantes (backfill / compatibilité N-1), permissions/isolation/cas négatifs, et critères de succès mesurables.
    - Si des choix métier ou UX restent ouverts, poser **des questions courtes et ciblées** et attendre les réponses avant de figer la spec.
 3. **Mettre à jour la vérité vivante (`specs/`)** :
+   - Mettre à jour `specs/vision.md` si l'Epic fait évoluer le périmètre produit, les cibles ou les non-objectifs.
+   - Mettre à jour `specs/architecture.md` si l'Epic introduit ou modifie une frontière de confiance, une donnée sensible ou une primitive centralisée (et prévoir dès le découpage l'audit des consommateurs existants et le nettoyage des anciens points d'entrée).
    - Créer ou enrichir `specs/domains/<domaine>.md` (invariants métier, points d'entrée, parcours UX, états d'erreur, sécurité).
    - Mettre à jour `specs/context-map.md` si un nouveau domaine est créé.
    - Si une décision d'architecture durable est prise, créer `specs/adr/ADR-NNN-<slug>.md`.

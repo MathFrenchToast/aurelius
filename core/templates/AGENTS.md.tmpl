@@ -24,7 +24,7 @@ node scripts/guardrails/check-agents-md-budget.mjs
    Utiliser `.agents/skills/aurelius-frame/SKILL.md` pour poser règles métier, parcours UX et ADR dans `specs/` avant de découper en tickets.
 
 2. **Préparer (`Ready`)** *(systématique avant toute édition de code, même sur un petit ticket)*
-   - Consulter `specs/context-map.md` et charger **uniquement** `specs/domains/<domaine>.md` concerné.
+   - Consulter `specs/context-map.md`, charger **uniquement** `specs/domains/<domaine>.md` concerné (et `specs/architecture.md` si une frontière de confiance ou une donnée sensible est touchée).
    - Produire un mini-bilan (5–10 lignes) couvrant 4 points (+ hypothèses UX/par défaut si non tranchées) :
      1. **Cycle de vie complet** : tous les points d'entrée (UI, API, flux silencieux / refresh token, cron, webhook, import, CLI).
      2. **Existant (brownfield)** : impact sur les données/comptes déjà en prod (backfill ? compatibilité N-1 ?).
@@ -35,7 +35,7 @@ node scripts/guardrails/check-agents-md-budget.mjs
      - *Mode autonome (cron/CI) :* commenter l'issue avec le diagnostic + questions, poser le label `needs-clarification`, et s'arrêter.
 
 3. **Implémenter**
-   Utiliser librement les capacités natives du harnais. Consulter les `specs/packs/` applicables, privilégier la solution simple (KISS/YAGNI), appliquer le TDD (sur un bug : d'abord un test qui échoue et reproduit le bug) et respecter les invariants de `specs/domains/`.
+   Utiliser librement les capacités natives du harnais. Consulter les `specs/packs/` applicables et les primitives de `specs/architecture.md`, privilégier la solution simple (KISS/YAGNI), appliquer le TDD (sur un bug : d'abord un test qui échoue et reproduit le bug) et respecter les invariants de `specs/domains/`.
 
 4. **Vérifier (garde-fous)**
    Exécuter toutes les commandes de vérité et les garde-fous locaux (`scripts/guardrails/`) avant d'ouvrir une PR. Ne jamais contourner un garde-fou en silence.

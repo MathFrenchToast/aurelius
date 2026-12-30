@@ -13,7 +13,7 @@
 import { execFileSync } from 'node:child_process';
 
 const CODE_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|cs|rb|php|sql|tf)$/i;
-const STRUCTURAL_PATH_RE = /(migrations?|schema|routes?|controllers?|endpoints?|auth|security|permissions?|billing|prisma|drizzle)/i;
+const STRUCTURAL_PATH_RE = /(migrations?|schema|routes?|controllers?|endpoints?|middleware|guards?|webhooks?|uploads?|storage|auth|security|permissions?|billing|prisma|drizzle)/i;
 const TEST_PATH_RE = /(^|\/)(__tests__|tests?|e2e|spec)(\/|\.)|\.(test|spec)\./i;
 
 function parseArgs(argv) {
@@ -132,7 +132,7 @@ if (structuralHits.length > 0) {
   logger(`  Structural files: ${structuralHits.slice(0, 5).join(', ')}`);
 }
 logger(
-  '  -> Verify whether specs/domains/<domain>.md, specs/context-map.md or specs/adr/ should be updated (skill: aurelius-spec-sync).'
+  '  -> Verify whether specs/domains/<domain>.md, specs/architecture.md, specs/context-map.md or specs/adr/ should be updated (skill: aurelius-spec-sync).'
 );
 
 process.exit(strict ? 1 : 0);

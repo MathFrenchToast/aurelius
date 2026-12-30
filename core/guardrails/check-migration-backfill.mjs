@@ -6,7 +6,11 @@
  *  2. New columns / tables without an explicit backfill strategy comment.
  *
  * Usage:
- *   node scripts/guardrails/check-migration-backfill.mjs [--base origin/main] [file1 file2 ...]
+ *   node scripts/guardrails/check-migration-backfill.mjs [--base origin/main] [--since YYYYMMDD] [--ignore-file path] [file1 file2 ...]
+ *
+ * Brownfield options (never edit already-applied migrations and risk checksum drift):
+ *   --since <YYYYMMDD>     Skip migrations whose dated prefix is strictly older than YYYYMMDD
+ *   --ignore-file <path>   Newline-separated list of legacy migration paths/names to skip (# comments allowed)
  *
  * Accepted annotations inside migration files (case-insensitive):
  *   -- backfill: <strategy or "none: ...">   (or // backfill: ... or # backfill: ...)
@@ -18,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const MIGRATION_PATH_RE = /(^|\/)(migrations?|prisma\/migrations|drizzle|db\/migrate)\/.*\.(sql|ts|js|mjs|cjs|py)$/i;
+const DATED_MIGRATION_RE = /(?:^|\/)V?(\d{8})(?:\d{0,6})[_.-]/i;
 const BACKFILL_NOTE_RE = /(?:--|\/\/|#|\*)\s*backfill\s*:\s*\S+/i;
 const EXPAND_CONTRACT_NOTE_RE = /(?:--|\/\/|#|\*)\s*expand-contract\s*:\s*\S+/i;
 
@@ -38,20 +43,64 @@ const SCHEMA_EXPANSION_PATTERNS = [
 
 function parseArgs(argv) {
   let baseRef = 'origin/main';
+  let since = null;
+  let ignoreFile = null;
   const explicitFiles = [];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--base' && argv[i + 1]) {
       baseRef = argv[++i];
+    } else if (arg === '--since' && argv[i + 1]) {
+      since = argv[++i];
+      if (!/^\d{8}$/.test(since)) {
+        console.error(`[guardrail:migrations] ERROR: Invalid --since value "${since}". Expected YYYYMMDD.`);
+        process.exit(2);
+      }
+    } else if (arg === '--ignore-file' && argv[i + 1]) {
+      ignoreFile = argv[++i];
     } else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: check-migration-backfill.mjs [--base origin/main] [file1 ...]');
+      console.log('Usage: check-migration-backfill.mjs [--base origin/main] [--since YYYYMMDD] [--ignore-file path] [file1 ...]');
       process.exit(0);
-    } else if (!arg.startsWith('-')) {
+    } else if (arg.startsWith('-')) {
+      console.error(`[guardrail:migrations] ERROR: Unknown or incomplete option "${arg}".`);
+      process.exit(2);
+    } else {
       explicitFiles.push(arg);
     }
   }
-  return { baseRef, explicitFiles };
+  return { baseRef, since, ignoreFile, explicitFiles };
+}
+
+function loadIgnoreEntries(ignoreFile) {
+  if (!ignoreFile) return [];
+  if (!fs.existsSync(ignoreFile)) {
+    console.error(`[guardrail:migrations] ERROR: --ignore-file not found: ${ignoreFile}`);
+    process.exit(2);
+  }
+  return fs
+    .readFileSync(ignoreFile, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''));
+}
+
+function isIgnoredByBaseline(relPath, ignoreEntries) {
+  const norm = relPath.replace(/\\/g, '/');
+  return ignoreEntries.some(
+    (entry) =>
+      norm === entry ||
+      norm.endsWith(`/${entry}`) ||
+      norm.includes(`/${entry}/`) ||
+      norm.startsWith(`${entry}/`)
+  );
+}
+
+function extractMigrationDate(filePath) {
+  const norm = filePath.replace(/\\/g, '/');
+  const match = norm.match(DATED_MIGRATION_RE);
+  return match ? match[1] : null;
 }
 
 function getChangedFilesFromGit(baseRef) {
@@ -109,7 +158,8 @@ function getChangedFilesFromGit(baseRef) {
   return [...files];
 }
 
-const { baseRef, explicitFiles } = parseArgs(process.argv.slice(2));
+const { baseRef, since, ignoreFile, explicitFiles } = parseArgs(process.argv.slice(2));
+const ignoreEntries = loadIgnoreEntries(ignoreFile);
 const rawFiles = explicitFiles.length > 0 ? explicitFiles : getChangedFilesFromGit(baseRef);
 const migrationFiles = rawFiles.filter(
   (f) => (explicitFiles.length > 0 || MIGRATION_PATH_RE.test(f.replace(/\\/g, '/'))) && fs.existsSync(f)
@@ -123,7 +173,21 @@ if (migrationFiles.length === 0) {
 let failed = false;
 
 for (const file of migrationFiles) {
-  const rel = path.relative(process.cwd(), path.resolve(file));
+  const rel = path.relative(process.cwd(), path.resolve(file)).replace(/\\/g, '/');
+
+  if (isIgnoredByBaseline(rel, ignoreEntries)) {
+    console.log(`[guardrail:migrations] SKIP (baseline ignore): ${rel}`);
+    continue;
+  }
+
+  if (since) {
+    const migrationDate = extractMigrationDate(rel);
+    if (migrationDate && migrationDate < since) {
+      console.log(`[guardrail:migrations] SKIP (legacy ${migrationDate} < ${since}): ${rel}`);
+      continue;
+    }
+  }
+
   const content = fs.readFileSync(file, 'utf8');
   const issues = [];
 

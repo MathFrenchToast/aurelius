@@ -80,9 +80,25 @@ Le workflow est inscrit directement dans `AGENTS.md` (~20 lignes) et s'enclenche
 | `aurelius-bootstrap` | Amorcer `AGENTS.md` + `specs/` sur un nouveau projet (greenfield). |
 | `aurelius-adopt` | Adopter Aurelius V2 sur un dépôt existant ou migrer depuis V1 (brownfield). |
 | `aurelius-frame` | Cadrer une Epic ou refonte dans `specs/` + ADR avant découpage en tickets. |
-| `aurelius-review` | Relire un diff en contexte vierge avant PR via 4 vérifications binaires adverses. |
-| `aurelius-spec-sync` | Synchroniser `specs/domains/`, `context-map.md` et `adr/` avant PR. |
-| `aurelius-postmortem` | Transformer un incident de prod en garde-fou exécutable (sans gonfler `AGENTS.md`). |
+| `aurelius-review` | Relire un diff en contexte vierge avant PR via 5 vérifications binaires adverses (dont frontières *fail-closed* & composition). |
+| `aurelius-spec-sync` | Synchroniser `specs/` (`domains/`, `architecture.md`, `context-map.md`, `vision.md`, `adr/`), nettoyer `AGENTS.md §5` et archiver (`--tracker local`). |
+| `aurelius-postmortem` | Transformer un incident de prod en garde-fou exécutable / primitive unique et mettre à jour `specs/architecture.md` ou `adr/` si besoin. |
+
+### Matrice de Propriété (Étapes & Skills vs Artefacts)
+
+| Étape / Skill | `AGENTS.md` | `vision.md` | `context-map` | `architecture` | `domains/` | `adr/` | `packs/` | `guardrails/` | Tracker / `backlog/` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `aurelius-bootstrap` | ✏️ | ✏️ | ✏️ | ✏️ | ✏️ | ✏️ (`ADR-001`) | 👁️ | 👁️ | 👁️ |
+| `aurelius-adopt` | ✏️ | ✏️ | ✏️ | ✏️ | ✏️ (1–2) | 👁️ | 👁️ | ✏️ | — |
+| 1. `aurelius-frame` | 👁️ | ✏️ *(si périmètre)* | ✏️ | ✏️ *(si frontière)* | ✏️ | ✏️ | — | — | ✏️ (`TODO`) |
+| 2. `Préparer (Ready)` | 👁️ | — | 👁️ | 👁️ *(si frontière)* | 👁️ | — | — | — | 👁️ / 💬 |
+| 3. `Implémenter` | 👁️ | — | — | 👁️ *(primitives)* | 👁️ | — | 👁️ | — | ✏️ *(local → `WIP`)* |
+| 4. `Vérifier` | 👁️ | — | — | — | — | — | — | 👁️ | — |
+| 5a. `aurelius-review` | 👁️ | — | 👁️ | 👁️ | 👁️ | — | — | 👁️ | 👁️ |
+| 5b. `aurelius-spec-sync` | ✏️ *(ménage §5)* | ✏️ *(si majeur)* | ✏️ | ✏️ *(si frontière)* | ✏️ | ✏️ | — | 👁️ | ✏️ *(local → `DONE`)* |
+| `aurelius-postmortem` | ✏️ *(§5 / ménage)* | — | — | ✏️ *(si primitive)* | ✏️ | ✏️ *(si archi)* | — | ✏️ | ✏️ *(issue liée)* |
+
+*Légende : `✏️` Créer / Modifier / Nettoyer · `👁️` Consulter / Vérifier · `💬` Commenter si ambigu.*
 
 ## 6. Garde-fous Portables (`core/guardrails/`)
 

@@ -21,11 +21,11 @@ Installer Aurelius V2 sur une codebase existante de façon incrémentale, sans i
    - Si `.gemini/settings.json` existe déjà, s'assurer qu'il déclare `"context": { "fileName": ["AGENTS.md"] }`.
 3. **Amorcer `specs/` sans surcharge** :
    - Remplir `specs/context-map.md` avec les domaines majeurs et leurs chemins code/tests réels.
-   - Créer `specs/vision.md` et `specs/architecture.md` courts.
+   - Créer `specs/vision.md` et `specs/architecture.md` courts (en recensant les frontières de confiance, données sensibles, primitives centralisées et `specs/adr/` ou `specs/packs/` pertinents).
    - Ne créer les `specs/domains/<domaine>.md` que pour les 1–2 domaines prioritaires : les autres s'enrichiront au fil des tickets.
 4. **Activer les garde-fous** :
    - Exécuter `node scripts/guardrails/check-agents-md-budget.mjs`.
-   - Brancher les garde-fous retenus dans la CI du dépôt.
+   - Brancher les garde-fous retenus dans la CI du dépôt (dont un scan statique de sécurité sur toute la codebase et un audit approfondi en porte pré-release). En GitFlow brownfield, configurer `check-migration-backfill.mjs` avec `--since <YYYYMMDD>` (date d'adoption) ou `--ignore-file` pour ne jamais modifier une migration déjà appliquée.
    - Si le dépôt dispose d'un runbook de déploiement critique, instancier `scripts/guardrails/release-blueprint.sh.tmpl` en script exécutable réel du projet (ou ouvrir immédiatement l'issue dédiée) au lieu de laisser un squelette inactif.
 
 ## Règles

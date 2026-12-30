@@ -1,7 +1,7 @@
 # <ID> — <Titre court du ticket>
 
 - **Type :** feat | fix | chore | refactor
-- **Statut :** TODO | WIP | DONE
+- **Statut :** TODO | WIP | DONE *(mode `local` : `TODO/` → `WIP/` au démarrage de l'étape 3 ; `WIP/` → `DONE/` uniquement après étape 5 `PASS`)*
 - **Domaine(s) :** `<domaine>` (`specs/domains/<domaine>.md`)
 
 ## Besoin / Problème

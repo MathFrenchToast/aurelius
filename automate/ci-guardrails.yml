@@ -27,7 +27,19 @@ jobs:
         run: node scripts/guardrails/check-agents-md-budget.mjs
 
       - name: Check migration backfill & Expand-Contract
+        # Sur projet existant (brownfield), ajouter --since YYYYMMDD (date d'adoption)
+        # ou --ignore-file .aurelius-migration-baseline pour ne jamais éditer une migration déjà appliquée.
         run: node scripts/guardrails/check-migration-backfill.mjs --base "origin/${{ github.base_ref }}"
 
       - name: Check Living Specs sync (advisory by default; add --strict to block)
         run: node scripts/guardrails/check-specs-sync.mjs --base "origin/${{ github.base_ref }}"
+
+      # Optionnel — Défense en 2 vitesses (adapter à votre stack) :
+      # 1) Sur chaque PR (rapide, codebase complète) : scan statique SAST / Opengrep ou
+      #    script projet vérifiant les invariants de socle (routes sans auth, entrées non validées, sinks).
+      # - name: Static security invariants (example with Opengrep / project script)
+      #   run: opengrep scan --config .opengrep.yml --error .
+      #
+      # 2) En porte pré-release (hebdomadaire ou avant chaque release mineure) :
+      #    exécuter un audit de sécurité inter-fichiers approfondi (ex. sec-audit), puis
+      #    capitaliser chaque classe de faille en garde-fou statique (skill aurelius-postmortem).
