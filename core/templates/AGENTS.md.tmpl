@@ -5,32 +5,32 @@
 
 ## 1. Contexte & Stack
 - **Produit :** <1 phrase décrivant le produit> (détails : `specs/vision.md`)
-- **Stack :** <Langages, frameworks, base de données, outil E2E>
-- **Tracker :** {{TRACKER_INFO}} | **Branche prod :** `main` | **Intégration :** `develop`
+- **Stack :** <Langages, runtime, frameworks, stockage/infra, outils de test>
+- **Tracker :** {{TRACKER_INFO}} | **Branches :** <ex. `main` + `develop`, ou trunk-based `main`>
 
 ## 2. Commandes de Vérité
 ```bash
-# Adapter exactement aux commandes du projet
-npm run lint                  # Lint + règles projet
-npm run typecheck             # Typage strict
-npm test                      # Tests unitaires & intégration (hors cache)
-npm run test:e2e              # Tests E2E (si applicable)
+# Remplacer par les commandes exactes non-interactives de votre stack
+<cmd-lint>                    # Lint / formatage / règles statiques
+<cmd-typecheck-ou-build>      # Typage strict / compilation / validation
+<cmd-tests>                   # Tests unitaires & intégration (hors cache)
+<cmd-tests-cibles>            # Tests d'intégration/E2E ciblés par impact (si applicable)
 node scripts/guardrails/check-agents-md-budget.mjs
 ```
 
 ## 3. Workflow (5 étapes)
 
 1. **Cadrer** *(uniquement pour une nouvelle Epic, une refonte ou un sujet flou)*
-   Utiliser `.agents/skills/aurelius-frame/SKILL.md` pour poser règles métier, parcours UX et ADR dans `specs/` avant de découper en tickets.
+   Utiliser `.agents/skills/aurelius-frame/SKILL.md` pour poser règles métier, interfaces/parcours et ADR dans `specs/` avant de découper en tickets.
 
 2. **Préparer (`Ready`)** *(systématique avant toute édition de code, même sur un petit ticket)*
    - Consulter `specs/context-map.md`, charger **uniquement** `specs/domains/<domaine>.md` concerné (et `specs/architecture.md` si une frontière de confiance ou une donnée sensible est touchée).
-   - Produire un mini-bilan (5–10 lignes) couvrant 4 points (+ hypothèses UX/par défaut si non tranchées) :
-     1. **Cycle de vie complet** : tous les points d'entrée (UI, API, flux silencieux / refresh token, cron, webhook, import, CLI).
-     2. **Existant (brownfield)** : impact sur les données/comptes déjà en prod (backfill ? compatibilité N-1 ?).
-     3. **Cas négatifs & sécurité** : rôles scopés (moindre privilège), isolation tenant/ressource, comportement *fail-closed*, valeurs limites.
-     4. **Preuve attendue (DoD)** : tests prouvant l'effet final persisté (pas un simple mock ou toast UI).
-   - **Règle d'arrêt :** si un point structurant est ambigu, manque de règle métier/backfill ou contredit `specs/domains/`, **ne pas deviner et ne pas coder**.
+   - Produire un mini-bilan (5–10 lignes) couvrant 4 points (+ hypothèses de comportement par défaut si non tranchées) :
+     1. **Cycle de vie complet** : tous les points d'entrée (interactif, API/CLI, tâches planifiées, flux silencieux/asynchrones, imports/événements).
+     2. **Existant (brownfield)** : impact sur les données/états déjà en production (migration/backfill ? compatibilité N-1 ?) **et** sur les consommateurs existants lorsqu'on durcit un contrat, une garde ou une règle métier.
+     3. **Cas négatifs & sécurité** : entrées invalides, valeurs limites, contrôle d'accès/isolation (si applicable), comportement *fail-closed*.
+     4. **Preuve attendue (DoD)** : tests prouvant l'effet final réel (pas uniquement un mock ou un contrôle superficiel).
+   - **Règle d'arrêt :** si un point structurant est ambigu, manque de règle métier/migration ou contredit `specs/domains/`, **ne pas deviner et ne pas coder**.
      - *Mode interactif :* poser 2–3 questions ciblées et attendre la réponse.
      - *Mode autonome (cron/CI) :* commenter l'issue avec le diagnostic + questions, poser le label `needs-clarification`, et s'arrêter.
 
@@ -38,17 +38,17 @@ node scripts/guardrails/check-agents-md-budget.mjs
    Utiliser librement les capacités natives du harnais. Consulter les `specs/packs/` applicables et les primitives de `specs/architecture.md`, privilégier la solution simple (KISS/YAGNI), appliquer le TDD (sur un bug : d'abord un test qui échoue et reproduit le bug) et respecter les invariants de `specs/domains/`.
 
 4. **Vérifier (garde-fous)**
-   Exécuter toutes les commandes de vérité et les garde-fous locaux (`scripts/guardrails/`) avant d'ouvrir une PR. Ne jamais contourner un garde-fou en silence.
+   Exécuter les commandes de vérité hors cache et les garde-fous locaux (`scripts/guardrails/`) avant d'ouvrir une PR. Dès qu'un contrat, point d'entrée, garde ou comportement existant est modifié ou durci : **identifier et exécuter sur l'environnement réel les tests d'intégration/E2E existants qui exercent les consommateurs impactés** (en plus des nouveaux tests) ; réserver la suite complète lourde aux releases, pré-prod ou refontes transversales. Ne jamais contourner un garde-fou en silence.
 
 5. **Relire & synchroniser**
    - Sur tout changement non trivial : faire relire le diff en **contexte vierge** (skill `aurelius-review`, sous-agent *read-only*, autre CLI/modèle ou CI) face au ticket, aux 4 points de l'étape 2 et à `specs/domains/`.
-   - Si une règle métier, un parcours ou un fichier clé évolue : synchroniser `specs/` (skill `aurelius-spec-sync`).
+   - Si une règle métier, une interface ou un fichier clé évolue : synchroniser `specs/` (skill `aurelius-spec-sync`).
    - Après un incident de prod : capitaliser en garde-fou exécutable (skill `aurelius-postmortem`).
 
 ## 4. Frontières & Règles Non-Négociables
-- **Git :** jamais de push direct sur `main`. PR obligatoire avec référence au ticket.
-- **Déploiement prod :** exclusivement via le blueprint exécutable du projet (jamais de commandes manuelles ad hoc).
-- **Migrations DB :** pattern *Expand & Contract* obligatoire ; documenter la stratégie de backfill pour les données existantes.
+- **Git :** jamais de push direct sur la branche de production. PR obligatoire avec référence au ticket.
+- **Livraison / déploiement :** exclusivement via la procédure ou le blueprint automatisé du projet (jamais de commandes manuelles ad hoc).
+- **Évolutions de schéma / stockage (si applicable) :** compatibilité ascendante (*Expand & Contract*) et stratégie de backfill documentée pour les données existantes.
 
 ## 5. Pièges Réels du Projet (max 10 puces)
 - <Ajouter uniquement les pièges non inférables par la lecture rapide du code>
