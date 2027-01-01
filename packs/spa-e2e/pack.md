@@ -24,4 +24,5 @@
 - **Couverture de tous les modes UI** : exercer chaque branche d'un sélecteur UI jusqu'à l'appel HTTP réel.
 - **Parcours lecture seule complet** : pour un rôle *read-only*, exercer chaque bouton, sous-modale (ex. consultation) et état vide accessible à ce rôle afin de vérifier qu'aucun champ éditable ni CTA mort (`403`) ne subsiste.
 - **Synchronisation des audits navigation / prod read-only** : lorsqu'un écran, un onglet ou un regroupement UI évolue, mettre à jour la suite d'audit global (ex. audit navigation read-only post-déploiement) en plus du test E2E dédié.
+- **Régression par impact (E2E ciblés avant PR)** : sur toute modification ou durcissement d'un endpoint API, d'une garde ou d'un composant existant — même dans une PR « backend uniquement » — rechercher (`grep`) dans la suite E2E toutes les specs qui exercent cette route/vue et les exécuter contre la stack réelle avant de déclarer le ticket prêt.
 - **Rendu HTML sûr (anti-XSS)** : ne jamais injecter de données utilisateur ou métier via `v-html`, `innerHTML` ou `document.write()` sans échappement/assainissement strict (privilégier les templates déclaratifs ou un rendu sandboxé).
